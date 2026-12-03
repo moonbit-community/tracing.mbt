@@ -3,7 +3,7 @@ name = "moonbit-community/tracing"
 version = "0.1.0"
 
 import {
-  "moonbit-community/opentelemetry@0.1.8",
+  "moonbit-community/opentelemetry@0.2.0",
 }
 
 readme = "README.mbt.md"
