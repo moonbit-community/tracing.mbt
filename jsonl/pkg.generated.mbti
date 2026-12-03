@@ -16,15 +16,17 @@ pub async fn[X] with_json_stdout(options? : JsonOptions, async (@tracing.TraceCo
 pub async fn[X] with_json_writer(&@io.Writer, options? : JsonOptions, async (@tracing.TraceContext) -> X) -> X
 
 // Errors
+#derive(@debug.Debug)
 pub suberror JsonHelperError {
   UserAndShutdownFailed(Error, JsonRuntimeError)
-} derive(@debug.Debug)
+}
 
+#derive(@debug.Debug)
 pub suberror JsonRuntimeError {
   WriterFailed(String)
   ChannelClosed(String)
   TimedOut(String)
-} derive(@debug.Debug)
+}
 
 // Types and methods
 pub struct JsonOptions {
@@ -47,11 +49,12 @@ pub async fn JsonRuntime::shutdown(Self) -> Unit
 pub fn[X] JsonRuntime::start_in(@async.TaskGroup[X], &@io.Writer, options? : JsonOptions) -> Self
 pub fn JsonRuntime::stats(Self) -> JsonStats
 
+#derive(@debug.Debug)
 pub struct JsonStats {
   dropped_records : Int32
   writer_errors : Int32
   unclosed_spans : Int32
-} derive(@debug.Debug)
+}
 
 // Type aliases
 

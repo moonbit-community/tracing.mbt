@@ -1,8 +1,10 @@
 ///|
-suberror SinkFailed derive(Debug)
+#derive(Debug)
+suberror SinkFailed
 
 ///|
-suberror UserFailed derive(Debug)
+#derive(Debug)
+suberror UserFailed
 
 ///|
 struct Capture {
@@ -167,7 +169,7 @@ async test "with_json_writer emits JSON lines" {
         "message": "booting",
         "fields": Object({ "worker": Number(1, ..), .. }),
         ..
-      }
+      },
     ),
   )
   assert_true(
@@ -183,7 +185,7 @@ async test "with_json_writer emits JSON lines" {
         "loc": String(_),
         "fields": Object(_),
         ..
-      }
+      },
     ),
   )
   assert_true(
@@ -199,7 +201,7 @@ async test "with_json_writer emits JSON lines" {
         "loc": String(_),
         "fields": Object({ "ok": True, .. }),
         ..
-      }
+      },
     ),
   )
   assert_true(
@@ -216,7 +218,7 @@ async test "with_json_writer emits JSON lines" {
         "loc": String(_),
         "fields": Object(_),
         ..
-      }
+      },
     ),
   )
   assert_true(
@@ -233,7 +235,7 @@ async test "with_json_writer emits JSON lines" {
         "message": "bad",
         "fields": Object(_),
         ..
-      }
+      },
     ),
   )
   assert_true(
@@ -245,7 +247,7 @@ async test "with_json_writer emits JSON lines" {
         "span_id": String(_),
         "status": "ok",
         ..
-      }
+      },
     ),
   )
   assert_true(
@@ -257,7 +259,7 @@ async test "with_json_writer emits JSON lines" {
         "span_id": String(_),
         "status": "ok",
         ..
-      }
+      },
     ),
   )
 }
@@ -299,7 +301,7 @@ async test "with_json_writer encodes error span ends precisely" {
         "loc": String(_),
         "fields": Object(_),
         ..
-      }
+      },
     ) => span_id
     _ => abort("expected span_start for error-span")
   }
@@ -311,7 +313,7 @@ async test "with_json_writer encodes error span ends precisely" {
         "status": "error",
         "error": String(error_text),
         ..
-      }
+      },
     ) => {
       @debug.assert_eq(span_id, end_span_id)
       assert_true(error_text.contains("UserFailed"))
@@ -343,7 +345,7 @@ async test "with_json_writer encodes cancelled span ends precisely" {
         "loc": String(_),
         "fields": Object(_),
         ..
-      }
+      },
     ) => span_id
     _ => abort("expected span_start for cancelled-span")
   }
@@ -354,7 +356,7 @@ async test "with_json_writer encodes cancelled span ends precisely" {
         "span_id": String(end_span_id),
         "status": "cancelled",
         ..
-      }
+      },
     ) => @debug.assert_eq(span_id, end_span_id)
     _ => abort("expected cancelled span_end")
   }
@@ -390,13 +392,13 @@ async test "with_json_writer maps non-finite doubles to null" {
             "nan": Null,
             "pos_inf": Null,
             "payload": Object(
-              { "neg_inf": Null, "finite": Number(1.5, ..), .. }
+              { "neg_inf": Null, "finite": Number(1.5, ..), .. },
             ),
             ..
-          }
+          },
         ),
         ..
-      }
+      },
     ),
   )
 }
@@ -431,7 +433,7 @@ async test "with_json_writer encodes follows-from links precisely" {
         "loc": String(_),
         "fields": Object(_),
         ..
-      }
+      },
     ) => span_id
     _ => abort("expected parent span_start")
   }
@@ -446,7 +448,7 @@ async test "with_json_writer encodes follows-from links precisely" {
         "loc": String(_),
         "fields": Object(_),
         ..
-      }
+      },
     ) => span_id
     _ => abort("expected follower span_start")
   }
@@ -457,7 +459,7 @@ async test "with_json_writer encodes follows-from links precisely" {
         "span_id": String(link_span_id),
         "follows_from_span_id": String(parent_link_id),
         ..
-      }
+      },
     ) => {
       @debug.assert_eq(follower_span_id, link_span_id)
       @debug.assert_eq(parent_span_id, parent_link_id)
@@ -466,13 +468,13 @@ async test "with_json_writer encodes follows-from links precisely" {
   }
   match lines[3] {
     Object(
-      { "kind": "span_end", "span_id": String(end_span_id), "status": "ok", .. }
+      { "kind": "span_end", "span_id": String(end_span_id), "status": "ok", .. },
     ) => @debug.assert_eq(follower_span_id, end_span_id)
     _ => abort("expected follower span_end")
   }
   match lines[4] {
     Object(
-      { "kind": "span_end", "span_id": String(end_span_id), "status": "ok", .. }
+      { "kind": "span_end", "span_id": String(end_span_id), "status": "ok", .. },
     ) => @debug.assert_eq(parent_span_id, end_span_id)
     _ => abort("expected parent span_end")
   }
@@ -504,7 +506,7 @@ async test "with_json_writer flushes accepted records on exception path" {
         "loc": String(_),
         "fields": Object(_),
         ..
-      }
+      },
     ),
   )
 }
@@ -631,7 +633,7 @@ async test "JsonRuntime flush still works when the record queue is saturated" {
           "loc": String(_),
           "fields": Object(_),
           ..
-        }
+        },
       ),
     )
   }

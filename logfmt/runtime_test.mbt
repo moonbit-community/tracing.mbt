@@ -1,8 +1,10 @@
 ///|
-suberror SinkFailed derive(Debug)
+#derive(Debug)
+suberror SinkFailed
 
 ///|
-suberror UserFailed derive(Debug)
+#derive(Debug)
+suberror UserFailed
 
 ///|
 struct Capture {

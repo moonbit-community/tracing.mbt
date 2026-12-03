@@ -1,5 +1,6 @@
 ///|
-suberror TestErr derive(Debug)
+#derive(Debug)
+suberror TestErr
 
 ///|
 struct Capture {

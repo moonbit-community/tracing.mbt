@@ -24,7 +24,7 @@ let allocator_entropy_nonce : Ref[UInt64] = Ref(0UL)
 
 ///|
 fn bytes_to_hex(bytes : BytesView) -> String {
-  let builder = StringBuilder(size_hint=bytes.length() * 2)
+  let builder = StringBuilder(capacity=bytes.length() * 2)
   for byte in bytes {
     builder.write_string(byte.to_hex())
   }
@@ -48,9 +48,10 @@ fn parse_hex_bytes(hex : StringView, expected_length : Int32) -> Bytes? {
 
 ///|
 /// Trace flags carried by W3C `traceparent`.
+#derive(Eq, Compare, Hash, Debug)
 pub struct TraceFlags {
   priv raw : UInt32
-} derive(Eq, Compare, Hash, Debug)
+}
 
 ///|
 #deprecated
@@ -99,9 +100,10 @@ pub fn TraceFlags::to_uint(self : TraceFlags) -> UInt32 {
 
 ///|
 /// Identifier for a trace tree.
+#derive(Eq, Compare, Hash)
 pub struct TraceId {
   priv raw : Bytes
-} derive(Eq, Compare, Hash)
+}
 
 ///|
 #deprecated
@@ -120,9 +122,10 @@ pub extend TraceId with Hash::{hash, hash_combine}
 
 ///|
 /// Identifier for a single span within a trace.
+#derive(Eq, Compare, Hash)
 pub struct SpanId {
   priv raw : Bytes
-} derive(Eq, Compare, Hash)
+}
 
 ///|
 #deprecated

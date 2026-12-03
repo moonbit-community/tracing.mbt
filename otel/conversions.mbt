@@ -2,7 +2,7 @@
 fn common_trace_flags_to_tracing(
   flags : @common.TraceFlags,
 ) -> @tracing.TraceFlags {
-  let raw = @string.parse_int(flags.to_hex(), base=16) catch { _ => 0 }
+  let raw = @string.parse_int(flags.to_hex(), radix=16) catch { _ => 0 }
   @tracing.TraceFlags::new(raw.reinterpret_as_uint())
 }
 
