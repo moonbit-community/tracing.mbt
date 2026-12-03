@@ -19,6 +19,7 @@ pub struct LogfmtOptions {
 
 ///|
 /// Snapshot of runtime health counters.
+#derive(Debug)
 pub struct LogfmtStats {
   /// Records dropped because the runtime stopped accepting or the queue filled.
   dropped_records : Int32
@@ -26,7 +27,7 @@ pub struct LogfmtStats {
   writer_errors : Int32
   /// Current count of started spans that have not been closed yet.
   unclosed_spans : Int32
-} derive(Debug)
+}
 
 ///|
 #deprecated
@@ -35,11 +36,12 @@ pub extend LogfmtStats with Debug::{to_repr}
 
 ///|
 /// Errors raised by `LogfmtRuntime::flush` and `LogfmtRuntime::shutdown`.
+#derive(Debug)
 pub suberror LogfmtRuntimeError {
   WriterFailed(String)
   ChannelClosed(String)
   TimedOut(String)
-} derive(Debug)
+}
 
 ///|
 #deprecated
@@ -49,9 +51,10 @@ pub extend LogfmtRuntimeError with Debug::{to_repr}
 ///|
 /// Errors raised by `with_logfmt_*` helpers when both user code and shutdown
 /// fail.
+#derive(Debug)
 pub suberror LogfmtHelperError {
   UserAndShutdownFailed(Error, LogfmtRuntimeError)
-} derive(Debug)
+}
 
 ///|
 #deprecated
@@ -413,7 +416,7 @@ impl @tracing.Subscriber for LogfmtSubscriber with fn on_span_start(
   self,
   record,
 ) {
-  self.open_spans.val.add(record.span)
+  self.open_spans.val.insert(record.span)
   self.unclosed_spans.val = self.open_spans.val.length()
   self.enqueue(encode_span_start(record))
 }

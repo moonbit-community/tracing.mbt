@@ -27,14 +27,16 @@ pub async fn[X] with_global_otel_tracer(String, version? : String?, schema_url? 
 pub async fn[X] with_otel_tracer(@trace.Tracer, options? : OtelOptions, async (@tracing.TraceContext) -> X) -> X
 
 // Errors
+#derive(@debug.Debug)
 pub suberror OtelHelperError {
   UserAndShutdownFailed(Error, OtelRuntimeError)
-} derive(@debug.Debug)
+}
 
+#derive(@debug.Debug)
 pub suberror OtelRuntimeError {
   ChannelClosed(String)
   TimedOut(String)
-} derive(@debug.Debug)
+}
 
 // Types and methods
 pub struct OtelOptions {
@@ -62,10 +64,11 @@ pub async fn OtelRuntime::shutdown(Self) -> Unit
 pub fn[X] OtelRuntime::start_in(@async.TaskGroup[X], @trace.Tracer, options? : OtelOptions) -> Self
 pub fn OtelRuntime::stats(Self) -> OtelStats
 
+#derive(@debug.Debug)
 pub struct OtelStats {
   dropped_records : Int32
   unclosed_spans : Int32
-} derive(@debug.Debug)
+}
 
 // Type aliases
 

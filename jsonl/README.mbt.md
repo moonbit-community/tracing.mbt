@@ -125,7 +125,7 @@ async test "with_json_writer writes JSON lines" {
         "message": "booting",
         "fields": Object({ "worker": Number(1, ..), .. }),
         ..
-      }
+      },
     ),
   )
   assert_true(
@@ -141,7 +141,7 @@ async test "with_json_writer writes JSON lines" {
         "loc": String(_),
         "fields": Object(_),
         ..
-      }
+      },
     ),
   )
   assert_true(
@@ -157,7 +157,7 @@ async test "with_json_writer writes JSON lines" {
         "loc": String(_),
         "fields": Object({ "cached": False, .. }),
         ..
-      }
+      },
     ),
   )
   assert_true(
@@ -169,7 +169,7 @@ async test "with_json_writer writes JSON lines" {
         "span_id": String(_),
         "status": "ok",
         ..
-      }
+      },
     ),
   )
 }
@@ -207,7 +207,7 @@ async test "manual span operations become dedicated JSON line kinds" {
         "span_id": String(_),
         "fields": Object({ "rows": Number(3, ..), .. }),
         ..
-      }
+      },
     ),
   )
   assert_true(
@@ -220,7 +220,7 @@ async test "manual span operations become dedicated JSON line kinds" {
         "follows_from_trace_id": String(_),
         "follows_from_span_id": String(_),
         ..
-      }
+      },
     ),
   )
   assert_true(
@@ -233,7 +233,7 @@ async test "manual span operations become dedicated JSON line kinds" {
         "status": "error",
         "error": "timeout",
         ..
-      }
+      },
     ),
   )
 }

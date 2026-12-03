@@ -59,6 +59,7 @@ pub struct OtelOptions {
 ///
 /// The values are observational counters intended for health checks and tests.
 /// They are read without stopping the runtime.
+#derive(Debug)
 pub struct OtelStats {
   /// Records dropped because the runtime stopped accepting or the queue filled.
   ///
@@ -71,7 +72,7 @@ pub struct OtelStats {
   /// On shutdown this becomes the number of spans that were started through the
   /// bridge but never closed by tracing code.
   unclosed_spans : Int32
-} derive(Debug)
+}
 
 ///|
 #deprecated
@@ -80,13 +81,14 @@ pub extend OtelStats with Debug::{to_repr}
 
 ///|
 /// Errors raised by `OtelRuntime::flush` and `OtelRuntime::shutdown`.
+#derive(Debug)
 pub suberror OtelRuntimeError {
   /// A control or acknowledgement queue closed before the command completed.
   ChannelClosed(String)
   /// A `flush`, `shutdown`, or helper shutdown wait exceeded its configured
   /// timeout.
   TimedOut(String)
-} derive(Debug)
+}
 
 ///|
 #deprecated
@@ -99,10 +101,11 @@ pub extend OtelRuntimeError with Debug::{to_repr}
 /// The helper preserves both failures: the first value is the original user
 /// error, and the second value is the shutdown failure observed while leaving
 /// the helper scope.
+#derive(Debug)
 pub suberror OtelHelperError {
   /// User code raised an error and the protected runtime shutdown also failed.
   UserAndShutdownFailed(Error, OtelRuntimeError)
-} derive(Debug)
+}
 
 ///|
 #deprecated

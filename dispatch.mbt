@@ -1,10 +1,11 @@
 ///|
 /// Metadata-only filter expression used by `Dispatch`.
+#derive(Debug)
 pub(all) enum Filter {
   LevelFilter(Level)
   TargetFilter(Map[String, Level])
   AndFilter(Filter, Filter)
-} derive(Debug)
+}
 
 ///|
 #deprecated

@@ -19,6 +19,7 @@ pub struct JsonOptions {
 
 ///|
 /// Snapshot of runtime health counters.
+#derive(Debug)
 pub struct JsonStats {
   /// Records dropped because the runtime stopped accepting or the queue filled.
   dropped_records : Int32
@@ -26,7 +27,7 @@ pub struct JsonStats {
   writer_errors : Int32
   /// Current count of started spans that have not been closed yet.
   unclosed_spans : Int32
-} derive(Debug)
+}
 
 ///|
 #deprecated
@@ -35,11 +36,12 @@ pub extend JsonStats with Debug::{to_repr}
 
 ///|
 /// Errors raised by `JsonRuntime::flush` and `JsonRuntime::shutdown`.
+#derive(Debug)
 pub suberror JsonRuntimeError {
   WriterFailed(String)
   ChannelClosed(String)
   TimedOut(String)
-} derive(Debug)
+}
 
 ///|
 #deprecated
@@ -49,9 +51,10 @@ pub extend JsonRuntimeError with Debug::{to_repr}
 ///|
 /// Errors raised by `with_json_*` helpers when both user code and shutdown
 /// fail.
+#derive(Debug)
 pub suberror JsonHelperError {
   UserAndShutdownFailed(Error, JsonRuntimeError)
-} derive(Debug)
+}
 
 ///|
 #deprecated
@@ -285,7 +288,7 @@ fn JsonSubscriber::enqueue(self : JsonSubscriber, line : String) -> Unit {
 
 ///|
 impl @tracing.Subscriber for JsonSubscriber with fn on_span_start(self, record) {
-  self.open_spans.val.add(record.span)
+  self.open_spans.val.insert(record.span)
   self.unclosed_spans.val = self.open_spans.val.length()
   self.enqueue(encode_span_start(record))
 }

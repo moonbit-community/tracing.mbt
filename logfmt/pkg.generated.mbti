@@ -16,15 +16,17 @@ pub async fn[X] with_logfmt_stdout(options? : LogfmtOptions, async (@tracing.Tra
 pub async fn[X] with_logfmt_writer(&@io.Writer, options? : LogfmtOptions, async (@tracing.TraceContext) -> X) -> X
 
 // Errors
+#derive(@debug.Debug)
 pub suberror LogfmtHelperError {
   UserAndShutdownFailed(Error, LogfmtRuntimeError)
-} derive(@debug.Debug)
+}
 
+#derive(@debug.Debug)
 pub suberror LogfmtRuntimeError {
   WriterFailed(String)
   ChannelClosed(String)
   TimedOut(String)
-} derive(@debug.Debug)
+}
 
 // Types and methods
 pub struct LogfmtOptions {
@@ -47,11 +49,12 @@ pub async fn LogfmtRuntime::shutdown(Self) -> Unit
 pub fn[X] LogfmtRuntime::start_in(@async.TaskGroup[X], &@io.Writer, options? : LogfmtOptions) -> Self
 pub fn LogfmtRuntime::stats(Self) -> LogfmtStats
 
+#derive(@debug.Debug)
 pub struct LogfmtStats {
   dropped_records : Int32
   writer_errors : Int32
   unclosed_spans : Int32
-} derive(@debug.Debug)
+}
 
 // Type aliases
 

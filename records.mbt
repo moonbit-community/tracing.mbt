@@ -1,10 +1,11 @@
 ///|
 /// Distinguishes metadata for span-producing callsites from event-producing
 /// callsites.
+#derive(Eq, Compare, Hash, Debug)
 pub(all) enum RecordKind {
   Span
   Event
-} derive(Eq, Compare, Hash, Debug)
+}
 
 ///|
 #deprecated
@@ -31,13 +32,14 @@ pub extend RecordKind with Debug::{to_repr}
 ///
 /// `target` is either supplied explicitly by the caller or derived from
 /// `SourceLoc` using the documented `...@package/path` suffix rule.
+#derive(Debug)
 pub struct Metadata {
   kind : RecordKind
   level : Level
   name : String
   target : String
   loc : SourceLoc
-} derive(Debug)
+}
 
 ///|
 #deprecated
@@ -46,11 +48,12 @@ pub extend Metadata with Debug::{to_repr}
 
 ///|
 /// Completion state emitted when a span ends.
+#derive(Eq, Compare, Hash, Debug)
 pub(all) enum SpanStatus {
   Ok
   Error
   Cancelled
-} derive(Eq, Compare, Hash, Debug)
+}
 
 ///|
 #deprecated
@@ -74,12 +77,13 @@ pub extend SpanStatus with Debug::{to_repr}
 
 ///|
 /// Record emitted when a span starts.
+#derive(Debug)
 pub struct SpanStart {
   metadata : Metadata
   span : SpanContext
   parent : SpanContext?
   fields : Array[Field]
-} derive(Debug)
+}
 
 ///|
 #deprecated
@@ -88,10 +92,11 @@ pub extend SpanStart with Debug::{to_repr}
 
 ///|
 /// Record emitted when an existing span receives additional fields.
+#derive(Debug)
 pub struct SpanRecord {
   span : SpanContext
   fields : Array[Field]
-} derive(Debug)
+}
 
 ///|
 #deprecated
@@ -100,13 +105,14 @@ pub extend SpanRecord with Debug::{to_repr}
 
 ///|
 /// Record emitted for standalone events.
+#derive(Debug)
 pub struct EventRecord {
   metadata : Metadata
   trace_id : TraceId
   span : SpanContext?
   message : String?
   fields : Array[Field]
-} derive(Debug)
+}
 
 ///|
 #deprecated
@@ -115,11 +121,12 @@ pub extend EventRecord with Debug::{to_repr}
 
 ///|
 /// Record emitted when a span ends.
+#derive(Debug)
 pub struct SpanEnd {
   span : SpanContext
   status : SpanStatus
   error : String?
-} derive(Debug)
+}
 
 ///|
 #deprecated
@@ -128,10 +135,11 @@ pub extend SpanEnd with Debug::{to_repr}
 
 ///|
 /// Record emitted for follows-from relationships.
+#derive(Debug)
 pub struct SpanLink {
   span : SpanContext
   follows_from : SpanContext
-} derive(Debug)
+}
 
 ///|
 #deprecated

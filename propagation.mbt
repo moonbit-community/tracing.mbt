@@ -190,9 +190,10 @@ fn percent_decode(input : StringView) -> String? {
 
 ///|
 /// Ordered W3C `tracestate` members carried alongside the current trace.
+#derive(Eq, Compare, Hash, Debug)
 pub struct TraceState {
   priv entries : Array[(String, String)]
-} derive(Eq, Compare, Hash, Debug)
+}
 
 ///|
 #deprecated
@@ -320,11 +321,12 @@ pub fn TraceState::remove(self : TraceState, key : StringView) -> TraceState {
 
 ///|
 /// A single W3C baggage member.
+#derive(Eq, Compare, Hash, Debug)
 pub struct BaggageEntry {
   name : String
   value : String
   metadata : String?
-} derive(Eq, Compare, Hash, Debug)
+}
 
 ///|
 #deprecated
@@ -363,9 +365,10 @@ fn BaggageEntry::header(self : BaggageEntry) -> String {
 
 ///|
 /// Ordered baggage members carried by a trace context.
+#derive(Eq, Compare, Hash, Debug)
 pub struct Baggage {
   priv entries : Array[BaggageEntry]
-} derive(Eq, Compare, Hash, Debug)
+}
 
 ///|
 #deprecated
@@ -514,6 +517,7 @@ pub fn Baggage::remove(self : Baggage, name : StringView) -> Baggage {
 ///
 /// `trace_flags`, `trace_state`, and `is_remote` make the value sufficient for
 /// W3C propagation and OpenTelemetry linking.
+#derive(Eq, Compare, Hash, Debug)
 #alias(SpanRef)
 pub struct SpanContext {
   trace_id : TraceId
@@ -521,7 +525,7 @@ pub struct SpanContext {
   trace_flags : TraceFlags
   trace_state : TraceState
   is_remote : Bool
-} derive(Eq, Compare, Hash, Debug)
+}
 
 ///|
 #deprecated

@@ -4,13 +4,14 @@
 /// The ordering is from most verbose to least verbose. A `LevelFilter(Info)`
 /// therefore enables `Info`, `Warn`, and `Error`, while filtering out
 /// `Debug` and `Trace`.
+#derive(Eq, Compare, Hash, Debug)
 pub(all) enum Level {
   Trace
   Debug
   Info
   Warn
   Error
-} derive(Eq, Compare, Hash, Debug)
+}
 
 ///|
 #deprecated
@@ -40,6 +41,7 @@ pub extend Level with Debug::{to_repr}
 /// field names must be unique within each object value.
 ///
 /// `Bytes` values are encoded by the formatter as base64 text.
+#derive(Eq, Hash)
 pub(all) enum Value {
   Null
   Bool(Bool)
@@ -52,7 +54,7 @@ pub(all) enum Value {
   Bytes(Bytes)
   Array(Array[Value])
   Object(Array[(String, Value)])
-} derive(Eq, Hash)
+}
 
 ///|
 #deprecated
@@ -72,10 +74,11 @@ pub(open) trait IntoValue {
 
 ///|
 /// A named structured field attached to a span or event.
+#derive(Eq, Hash, Debug)
 pub struct Field {
   name : String
   value : Value
-} derive(Eq, Hash, Debug)
+}
 
 ///|
 #deprecated
