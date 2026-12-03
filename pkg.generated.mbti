@@ -2,7 +2,7 @@
 package "moonbit-community/tracing"
 
 import {
-  "moonbitlang/async",
+  "moonbitlang/core/async",
   "moonbitlang/core/debug",
 }
 
@@ -10,12 +10,12 @@ import {
 pub fn[T : IntoValue] field(String, T) -> Field
 
 #callsite(autofill(loc))
-pub fn[G, X] spawn_child_span(@async.TaskGroup[G], TraceContext, Level, String, target? : String, fields? : ArrayView[Field], loc~ : SourceLoc, async (TraceContext) -> X, no_wait? : Bool, allow_failure? : Bool) -> @async.Task[X]
+pub fn[X] spawn_child_span(@async.TaskGroup, TraceContext, Level, String, target? : String, fields? : ArrayView[Field], loc~ : SourceLoc, async (TraceContext) -> X, no_wait? : Bool, allow_failure? : Bool) -> @async.Task[X]
 
 #callsite(autofill(loc))
-pub fn[G, X] spawn_follower_span(@async.TaskGroup[G], TraceContext, Level, String, target? : String, fields? : ArrayView[Field], loc~ : SourceLoc, async (TraceContext) -> X, no_wait? : Bool, allow_failure? : Bool) -> @async.Task[X]
+pub fn[X] spawn_follower_span(@async.TaskGroup, TraceContext, Level, String, target? : String, fields? : ArrayView[Field], loc~ : SourceLoc, async (TraceContext) -> X, no_wait? : Bool, allow_failure? : Bool) -> @async.Task[X]
 
-pub fn[G, X] spawn_inherit(@async.TaskGroup[G], TraceContext, async (TraceContext) -> X, no_wait? : Bool, allow_failure? : Bool) -> @async.Task[X]
+pub fn[X] spawn_inherit(@async.TaskGroup, TraceContext, async (TraceContext) -> X, no_wait? : Bool, allow_failure? : Bool) -> @async.Task[X]
 
 // Errors
 

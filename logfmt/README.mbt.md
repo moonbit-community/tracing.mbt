@@ -35,28 +35,51 @@ The examples reuse one in-memory writer.
 ```mbt check
 ///|
 struct LogfmtReadmeWriter {
-  output : Ref[StringBuilder]
+  controller : @io.BinaryWriterController
+  output : @buffer.Buffer
 }
 
 ///|
 fn LogfmtReadmeWriter::new() -> LogfmtReadmeWriter {
-  { output: Ref(StringBuilder()), }
+  { controller: @io.BinaryWriterController(), output: @buffer.Buffer(), }
 }
 
 ///|
-impl @io.Writer for LogfmtReadmeWriter with fn write_once(
+impl @io.BinaryWriter for LogfmtReadmeWriter
+
+///|
+impl @io.BinaryWriterImpl for LogfmtReadmeWriter with fn name(_self) {
+  "LogfmtReadmeWriter"
+}
+
+///|
+impl @io.BinaryWriterImpl for LogfmtReadmeWriter with fn get_controller(self) {
+  self.controller
+}
+
+///|
+impl @io.BinaryWriterImpl for LogfmtReadmeWriter with fn flush_partial_data(
+  _self,
+) {
+
+}
+
+///|
+impl @io.BinaryWriterImpl for LogfmtReadmeWriter with fn raw_write_impl(
   self,
   buf,
   offset~,
   len~,
 ) {
-  self.output.val.write_string(@utf8.decode(buf[offset:offset + len]))
+  self.output.write_bytesview(buf[offset:offset + len])
   len
 }
 
 ///|
 fn LogfmtReadmeWriter::contents(self : LogfmtReadmeWriter) -> String {
-  self.output.val.to_string()
+  @utf8.decode(self.output.to_bytes()) catch {
+    _ => panic()
+  }
 }
 
 ///|

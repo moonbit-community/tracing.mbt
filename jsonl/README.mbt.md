@@ -40,28 +40,51 @@ The examples reuse one in-memory writer.
 ```mbt check
 ///|
 struct JsonlReadmeWriter {
-  output : Ref[StringBuilder]
+  controller : @io.BinaryWriterController
+  output : @buffer.Buffer
 }
 
 ///|
 fn JsonlReadmeWriter::new() -> JsonlReadmeWriter {
-  { output: Ref(StringBuilder()), }
+  { controller: @io.BinaryWriterController(), output: @buffer.Buffer(), }
 }
 
 ///|
-impl @io.Writer for JsonlReadmeWriter with fn write_once(
+impl @io.BinaryWriter for JsonlReadmeWriter
+
+///|
+impl @io.BinaryWriterImpl for JsonlReadmeWriter with fn name(_self) {
+  "JsonlReadmeWriter"
+}
+
+///|
+impl @io.BinaryWriterImpl for JsonlReadmeWriter with fn get_controller(self) {
+  self.controller
+}
+
+///|
+impl @io.BinaryWriterImpl for JsonlReadmeWriter with fn flush_partial_data(
+  _self,
+) {
+
+}
+
+///|
+impl @io.BinaryWriterImpl for JsonlReadmeWriter with fn raw_write_impl(
   self,
   buf,
   offset~,
   len~,
 ) {
-  self.output.val.write_string(@utf8.decode(buf[offset:offset + len]))
+  self.output.write_bytesview(buf[offset:offset + len])
   len
 }
 
 ///|
 fn JsonlReadmeWriter::contents(self : JsonlReadmeWriter) -> String {
-  self.output.val.to_string()
+  @utf8.decode(self.output.to_bytes()) catch {
+    _ => panic()
+  }
 }
 
 ///|
@@ -251,7 +274,8 @@ used as a live runtime snapshot before shutdown.
 async test "JsonRuntime supports explicit flush shutdown and stats" {
   let writer = JsonlReadmeWriter::new()
 
-  let stats = @async.with_task_group(group => {
+  let mut recorded_stats = None
+  @async.with_task_group(group => {
     let runtime = @jsonl.JsonRuntime::start_in(group, writer)
     let ctx = @tracing.TraceContext::root(
       runtime.dispatch(),
@@ -260,8 +284,9 @@ async test "JsonRuntime supports explicit flush shutdown and stats" {
     ctx.event(Info, "prefetch")
     runtime.flush()
     runtime.shutdown()
-    runtime.stats()
+    recorded_stats = Some(runtime.stats())
   })
+  let stats = recorded_stats.unwrap()
 
   @debug.assert_eq(stats.writer_errors, 0)
   @debug.assert_eq(stats.unclosed_spans, 0)

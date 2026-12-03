@@ -1,14 +1,15 @@
 import {
-  "moonbitlang/async",
-  "moonbitlang/async/aqueue",
-  "moonbitlang/async/io",
-  "moonbitlang/async/stdio",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/aqueue",
+  "moonbitlang/core/async/io",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/encoding/utf8",
   "moonbit-community/tracing",
 }
 
 import {
+  "moonbitlang/core/buffer",
   "moonbitlang/core/debug",
-  "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/json",
 } for "test"
 

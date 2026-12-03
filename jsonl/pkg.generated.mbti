@@ -3,8 +3,8 @@ package "moonbit-community/tracing/jsonl"
 
 import {
   "moonbit-community/tracing",
-  "moonbitlang/async",
-  "moonbitlang/async/io",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/io",
   "moonbitlang/core/debug",
 }
 
@@ -13,7 +13,7 @@ pub async fn[X] with_json_stderr(options? : JsonOptions, async (@tracing.TraceCo
 
 pub async fn[X] with_json_stdout(options? : JsonOptions, async (@tracing.TraceContext) -> X) -> X
 
-pub async fn[X] with_json_writer(&@io.Writer, options? : JsonOptions, async (@tracing.TraceContext) -> X) -> X
+pub async fn[X] with_json_writer(&@io.BinaryWriter, options? : JsonOptions, async (@tracing.TraceContext) -> X) -> X
 
 // Errors
 #derive(@debug.Debug)
@@ -46,7 +46,7 @@ pub struct JsonRuntime {
 pub fn JsonRuntime::dispatch(Self) -> @tracing.Dispatch
 pub async fn JsonRuntime::flush(Self) -> Unit
 pub async fn JsonRuntime::shutdown(Self) -> Unit
-pub fn[X] JsonRuntime::start_in(@async.TaskGroup[X], &@io.Writer, options? : JsonOptions) -> Self
+pub fn JsonRuntime::start_in(@async.TaskGroup, &@io.BinaryWriter, options? : JsonOptions) -> Self
 pub fn JsonRuntime::stats(Self) -> JsonStats
 
 #derive(@debug.Debug)

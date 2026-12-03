@@ -33,7 +33,8 @@ impl @tracing.Subscriber for Capture with fn on_span_end(_self, _record) {
 
 ///|
 struct MemoryWriter {
-  output : Ref[StringBuilder]
+  controller : @io.BinaryWriterController
+  output : @buffer.Buffer
   delay_ms : Int32
   fail_after : Int32?
   writes : Ref[Int32]
@@ -44,12 +45,20 @@ fn MemoryWriter::new(
   delay_ms~ : Int32 = 0,
   fail_after? : Int32,
 ) -> MemoryWriter {
-  { output: Ref(StringBuilder()), delay_ms, fail_after, writes: Ref(0), }
+  {
+    controller: @io.BinaryWriterController(),
+    output: @buffer.Buffer(),
+    delay_ms,
+    fail_after,
+    writes: Ref(0),
+  }
 }
 
 ///|
 fn MemoryWriter::contents(self : MemoryWriter) -> String {
-  self.output.val.to_string()
+  @utf8.decode(self.output.to_bytes()) catch {
+    _ => panic()
+  }
 }
 
 ///|
@@ -81,7 +90,30 @@ fn root_ctx(dispatch : @tracing.Dispatch) -> @tracing.TraceContext {
 }
 
 ///|
-impl @io.Writer for MemoryWriter with fn write_once(self, buf, offset~, len~) {
+impl @io.BinaryWriter for MemoryWriter
+
+///|
+impl @io.BinaryWriterImpl for MemoryWriter with fn name(_self) {
+  "MemoryWriter"
+}
+
+///|
+impl @io.BinaryWriterImpl for MemoryWriter with fn get_controller(self) {
+  self.controller
+}
+
+///|
+impl @io.BinaryWriterImpl for MemoryWriter with fn flush_partial_data(_self) {
+
+}
+
+///|
+impl @io.BinaryWriterImpl for MemoryWriter with fn raw_write_impl(
+  self,
+  buf,
+  offset~,
+  len~,
+) {
   if self.delay_ms > 0 {
     @async.sleep(self.delay_ms)
   }
@@ -89,7 +121,7 @@ impl @io.Writer for MemoryWriter with fn write_once(self, buf, offset~, len~) {
   if self.fail_after is Some(limit) && self.writes.val > limit {
     raise SinkFailed
   }
-  self.output.val.write_string(@utf8.decode(buf[offset:offset + len]))
+  self.output.write_bytesview(buf[offset:offset + len])
   len
 }
 
@@ -570,7 +602,8 @@ async test "with_json_writer shutdown attempt stays within the configured timeou
 ///|
 async test "JsonRuntime counts dropped records when queue is full" {
   let writer = MemoryWriter::new(delay_ms=50)
-  let runtime = @async.with_task_group(group => {
+  let mut stopped_runtime = None
+  @async.with_task_group(group => {
     let runtime = @jsonl.JsonRuntime::start_in(
       group,
       writer,
@@ -588,15 +621,17 @@ async test "JsonRuntime counts dropped records when queue is full" {
       ctx.event(Info, "burst")
     }
     runtime.shutdown()
-    runtime
+    stopped_runtime = Some(runtime)
   })
+  let runtime = stopped_runtime.unwrap()
   assert_true(runtime.stats().dropped_records > 0)
 }
 
 ///|
 async test "JsonRuntime flush still works when the record queue is saturated" {
   let writer = MemoryWriter::new(delay_ms=10)
-  let runtime = @async.with_task_group(group => {
+  let mut stopped_runtime = None
+  @async.with_task_group(group => {
     let runtime = @jsonl.JsonRuntime::start_in(
       group,
       writer,
@@ -615,8 +650,9 @@ async test "JsonRuntime flush still works when the record queue is saturated" {
     }
     runtime.flush()
     runtime.shutdown()
-    runtime
+    stopped_runtime = Some(runtime)
   })
+  let runtime = stopped_runtime.unwrap()
   assert_true(runtime.stats().dropped_records > 0)
   let lines = writer.json_lines()
   assert_true(lines.length() > 0)
@@ -642,20 +678,23 @@ async test "JsonRuntime flush still works when the record queue is saturated" {
 ///|
 async test "JsonRuntime reports unclosed spans on shutdown" {
   let writer = MemoryWriter::new()
-  let runtime = @async.with_task_group(group => {
+  let mut stopped_runtime = None
+  @async.with_task_group(group => {
     let runtime = @jsonl.JsonRuntime::start_in(group, writer)
     let ctx = root_ctx(runtime.dispatch())
     ignore(ctx.span(Info, "leaked"))
     runtime.shutdown()
-    runtime
+    stopped_runtime = Some(runtime)
   })
+  let runtime = stopped_runtime.unwrap()
   @debug.assert_eq(1, runtime.stats().unclosed_spans)
 }
 
 ///|
 async test "JsonRuntime stats tracks unclosed spans before shutdown" {
   let writer = MemoryWriter::new()
-  let stats = @async.with_task_group(group => {
+  let mut recorded_stats = None
+  @async.with_task_group(group => {
     let runtime = @jsonl.JsonRuntime::start_in(group, writer)
     let ctx = root_ctx(runtime.dispatch())
     let (handle, _) = ctx.span(Info, "live")
@@ -663,15 +702,16 @@ async test "JsonRuntime stats tracks unclosed spans before shutdown" {
     ignore(handle.close())
     let closed = runtime.stats().unclosed_spans
     runtime.shutdown()
-    (started, closed, runtime.stats().unclosed_spans)
+    recorded_stats = Some((started, closed, runtime.stats().unclosed_spans))
   })
+  let stats = recorded_stats.unwrap()
   @debug.assert_eq((1, 0, 0), stats)
 }
 
 ///|
 async test "JsonRuntime reports writer failures through flush" {
   let writer = MemoryWriter::new(fail_after=0)
-  let result : Result[@jsonl.JsonStats, _] = Ok(
+  let result : Result[Unit, _] = Ok(
     @async.with_task_group(group => {
       let runtime = @jsonl.JsonRuntime::start_in(group, writer)
       let ctx = root_ctx(runtime.dispatch())
@@ -679,7 +719,6 @@ async test "JsonRuntime reports writer failures through flush" {
       ctx.event(Info, "second")
       runtime.flush()
       runtime.shutdown()
-      runtime.stats()
     }),
   ) catch {
     err => Err(err)
@@ -690,15 +729,17 @@ async test "JsonRuntime reports writer failures through flush" {
 ///|
 async test "JsonRuntime drops new records after a writer failure" {
   let writer = MemoryWriter::new(fail_after=0)
-  let runtime = @async.with_task_group(group => {
+  let mut stopped_runtime = None
+  @async.with_task_group(group => {
     let runtime = @jsonl.JsonRuntime::start_in(group, writer)
     let ctx = root_ctx(runtime.dispatch())
     ctx.event(Info, "first")
     ignore(Ok(runtime.flush()) catch { err => Err(err) })
     ctx.event(Info, "after-writer-failure")
     ignore(Ok(runtime.shutdown()) catch { err => Err(err) })
-    runtime
+    stopped_runtime = Some(runtime)
   })
+  let runtime = stopped_runtime.unwrap()
   @debug.assert_eq(1, runtime.stats().writer_errors)
   @debug.assert_eq(1, runtime.stats().dropped_records)
 }
@@ -714,7 +755,8 @@ async test "JsonRuntime concurrent flush calls do not steal acknowledgements" {
     command_timeout_ms=2000,
     shutdown_timeout_ms=2000,
   )
-  let (first_result, second_result, stats) = @async.with_task_group(group => {
+  let mut outcomes = None
+  @async.with_task_group(group => {
     let runtime = @jsonl.JsonRuntime::start_in(group, writer, options~)
     let ctx = root_ctx(runtime.dispatch())
     for _ in 0..<4 {
@@ -733,8 +775,9 @@ async test "JsonRuntime concurrent flush calls do not steal acknowledgements" {
     let first_result = first_task.wait()
     let second_result = second_task.wait()
     ignore(Ok(runtime.shutdown()) catch { err => Err(err) })
-    (first_result, second_result, runtime.stats())
+    outcomes = Some((first_result, second_result, runtime.stats()))
   })
+  let (first_result, second_result, stats) = outcomes.unwrap()
   assert_true(first_result is Ok(_))
   assert_true(second_result is Ok(_))
   @debug.assert_eq(0, stats.writer_errors)
@@ -752,7 +795,8 @@ async test "JsonRuntime concurrent flush and shutdown do not steal acknowledgeme
     command_timeout_ms=2000,
     shutdown_timeout_ms=2000,
   )
-  let (flush_result, shutdown_result, stats) = @async.with_task_group(group => {
+  let mut outcomes = None
+  @async.with_task_group(group => {
     let runtime = @jsonl.JsonRuntime::start_in(group, writer, options~)
     let ctx = root_ctx(runtime.dispatch())
     for _ in 0..<4 {
@@ -770,8 +814,9 @@ async test "JsonRuntime concurrent flush and shutdown do not steal acknowledgeme
     })
     let flush_result = flush_task.wait()
     let shutdown_result = shutdown_task.wait()
-    (flush_result, shutdown_result, runtime.stats())
+    outcomes = Some((flush_result, shutdown_result, runtime.stats()))
   })
+  let (flush_result, shutdown_result, stats) = outcomes.unwrap()
   match flush_result {
     Ok(_) => ()
     Err(err) => raise err
@@ -795,7 +840,8 @@ async test "JsonRuntime concurrent shutdown is idempotent" {
     command_timeout_ms=2000,
     shutdown_timeout_ms=2000,
   )
-  let (first_result, second_result, stats) = @async.with_task_group(group => {
+  let mut outcomes = None
+  @async.with_task_group(group => {
     let runtime = @jsonl.JsonRuntime::start_in(group, writer, options~)
     let ctx = root_ctx(runtime.dispatch())
     for _ in 0..<4 {
@@ -813,8 +859,9 @@ async test "JsonRuntime concurrent shutdown is idempotent" {
     })
     let first_result = first_task.wait()
     let second_result = second_task.wait()
-    (first_result, second_result, runtime.stats())
+    outcomes = Some((first_result, second_result, runtime.stats()))
   })
+  let (first_result, second_result, stats) = outcomes.unwrap()
   assert_true(first_result is Ok(_))
   assert_true(second_result is Ok(_))
   @debug.assert_eq(0, stats.writer_errors)
@@ -826,6 +873,7 @@ async test "JsonRuntime flush is bounded by command timeout" {
   let writer = MemoryWriter::new(delay_ms=100)
   let result : Result[Result[Unit, _]?, _] = Ok(
     @async.with_timeout_opt(500, () => {
+      let mut outcome = None
       @async.with_task_group(group => {
         let runtime = @jsonl.JsonRuntime::start_in(
           group,
@@ -842,8 +890,9 @@ async test "JsonRuntime flush is bounded by command timeout" {
         }
         @async.sleep(120)
         ignore(Ok(runtime.shutdown()) catch { err => Err(err) })
-        flush_result
+        outcome = Some(flush_result)
       })
+      outcome.unwrap()
     }),
   ) catch {
     err => Err(err)
@@ -856,6 +905,7 @@ async test "JsonRuntime shutdown is bounded by command timeout" {
   let writer = MemoryWriter::new(delay_ms=100)
   let result : Result[Result[Unit, _]?, _] = Ok(
     @async.with_timeout_opt(500, () => {
+      let mut outcome = None
       @async.with_task_group(group => {
         let runtime = @jsonl.JsonRuntime::start_in(
           group,
@@ -867,10 +917,12 @@ async test "JsonRuntime shutdown is bounded by command timeout" {
         )
         let ctx = root_ctx(runtime.dispatch())
         ctx.event(Info, "slow-shutdown")
-        Ok(runtime.shutdown()) catch {
+        let shutdown_result : Result[Unit, _] = Ok(runtime.shutdown()) catch {
           err => Err(err)
         }
+        outcome = Some(shutdown_result)
       })
+      outcome.unwrap()
     }),
   ) catch {
     err => Err(err)
@@ -881,7 +933,8 @@ async test "JsonRuntime shutdown is bounded by command timeout" {
 ///|
 async test "JsonRuntime shutdown can be retried after timing out" {
   let writer = MemoryWriter::new(delay_ms=100)
-  let (first_result, second_result) = @async.with_task_group(group => {
+  let mut outcomes = None
+  @async.with_task_group(group => {
     let runtime = @jsonl.JsonRuntime::start_in(
       group,
       writer,
@@ -899,8 +952,9 @@ async test "JsonRuntime shutdown can be retried after timing out" {
     let second_result : Result[Unit, _] = Ok(runtime.shutdown()) catch {
       err => Err(err)
     }
-    (first_result, second_result)
+    outcomes = Some((first_result, second_result))
   })
+  let (first_result, second_result) = outcomes.unwrap()
   assert_true(first_result is Err(@jsonl.TimedOut(_)))
   assert_true(second_result is Ok(_))
 }

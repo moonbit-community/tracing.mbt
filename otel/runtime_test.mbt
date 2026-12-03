@@ -207,7 +207,8 @@ async test "with_otel_tracer exports cancelled spans before returning" {
 ///|
 async test "OtelRuntime links follows-from and exposes current OpenTelemetry context" {
   let (exporter, tracer) = test_tracer()
-  let runtime = @async.with_task_group(group => {
+  let mut stopped_runtime = None
+  @async.with_task_group(group => {
     let runtime = @otel.OtelRuntime::start_in(group, tracer)
     let ctx = root_ctx(runtime.dispatch())
     let (parent_handle, parent_ctx) = ctx.span(Info, "parent")
@@ -223,8 +224,9 @@ async test "OtelRuntime links follows-from and exposes current OpenTelemetry con
     runtime.shutdown()
     ctx.event(Info, "after-shutdown")
     runtime.shutdown()
-    runtime
+    stopped_runtime = Some(runtime)
   })
+  let runtime = stopped_runtime.unwrap()
 
   @debug.assert_eq(1, runtime.stats().dropped_records)
   let spans = exporter.finished_spans()
@@ -241,19 +243,22 @@ async test "OtelRuntime links follows-from and exposes current OpenTelemetry con
 ///|
 async test "OtelRuntime reports unclosed spans on shutdown" {
   let (_, tracer) = test_tracer()
-  let runtime = @async.with_task_group(group => {
+  let mut stopped_runtime = None
+  @async.with_task_group(group => {
     let runtime = @otel.OtelRuntime::start_in(group, tracer)
     let ctx = root_ctx(runtime.dispatch())
     ignore(ctx.span(Info, "leaked"))
     runtime.shutdown()
-    runtime
+    stopped_runtime = Some(runtime)
   })
+  let runtime = stopped_runtime.unwrap()
   @debug.assert_eq(1, runtime.stats().unclosed_spans)
 }
 
 ///|
 async test "OtelRuntime counts dropped span ends when the queue is full" {
-  let runtime = @async.with_task_group(group => {
+  let mut stopped_runtime = None
+  @async.with_task_group(group => {
     let runtime = @otel.OtelRuntime::start_in(
       group,
       slow_end_tracer(25),
@@ -271,8 +276,9 @@ async test "OtelRuntime counts dropped span ends when the queue is full" {
       ignore(handle.close())
     }
     runtime.shutdown()
-    runtime
+    stopped_runtime = Some(runtime)
   })
+  let runtime = stopped_runtime.unwrap()
   assert_true(runtime.stats().dropped_records > 0)
 }
 

@@ -456,14 +456,20 @@ fn remember_writer_error(
   writer_errors.val += 1
   accepting.val = false
   if writer_error_text.val is None {
-    writer_error_text.val = Some(err.to_string())
+    let cause = for cause = err {
+      match cause {
+        @io.WriterError::TransportError(inner, ..) => continue inner
+        _ => break cause
+      }
+    }
+    writer_error_text.val = Some(cause.to_string())
   }
 }
 
 ///|
 async fn drain_records(
   record_queue : @aqueue.Queue[String],
-  buffered : @io.BufferedWriter[&@io.Writer],
+  buffered : @io.BufferedWriter[&@io.BinaryWriter],
   accepting : Ref[Bool],
   writer_errors : Ref[Int32],
   writer_error_text : Ref[String?],
@@ -474,8 +480,8 @@ async fn drain_records(
       Some(line) =>
         if writer_error_text.val is None {
           try {
-            buffered.write(line)
-            buffered.write("\n")
+            buffered.write(@utf8.encode(line))
+            buffered.write(b"\n")
           } catch {
             err =>
               remember_writer_error(
@@ -490,7 +496,7 @@ async fn drain_records(
 
 ///|
 async fn flush_buffered(
-  buffered : @io.BufferedWriter[&@io.Writer],
+  buffered : @io.BufferedWriter[&@io.BinaryWriter],
   accepting : Ref[Bool],
   writer_errors : Ref[Int32],
   writer_error_text : Ref[String?],
@@ -499,10 +505,8 @@ async fn flush_buffered(
     return Some(text)
   }
   buffered.flush() catch {
-    err => {
+    err =>
       remember_writer_error(accepting, writer_errors, writer_error_text, err)
-      return Some(err.to_string())
-    }
   }
   writer_error_text.val
 }
@@ -528,7 +532,7 @@ async fn ack_result(
 
 ///|
 async fn writer_loop(
-  writer : &@io.Writer,
+  writer : &@io.BinaryWriter,
   options : LogfmtOptions,
   record_queue : @aqueue.Queue[String],
   control_queue : @aqueue.Queue[ControlCommand],
@@ -540,10 +544,7 @@ async fn writer_loop(
   open_spans : Ref[Set[@tracing.SpanRef]],
   unclosed_spans : Ref[Int32],
 ) -> Unit {
-  let buffered = @io.BufferedWriter::new(
-    writer,
-    size=options.writer_buffer_size,
-  )
+  let buffered = @io.BufferedWriter(writer, size=options.writer_buffer_size)
   for ;; {
     wake_queue.get() catch {
       _ => break
@@ -583,8 +584,8 @@ async fn writer_loop(
         Some(line) =>
           if writer_error_text.val is None {
             try {
-              buffered.write(line)
-              buffered.write("\n")
+              buffered.write(@utf8.encode(line))
+              buffered.write(b"\n")
             } catch {
               err =>
                 remember_writer_error(
@@ -607,7 +608,7 @@ fn shutdown_timeout_message(timeout_ms : Int32) -> String {
 }
 
 ///|
-async fn protected_shutdown(runtime : LogfmtRuntime) -> Unit {
+async fn protected_shutdown(runtime : LogfmtRuntime) -> Unit nocancel {
   let result : Unit? = @async.protect_from_cancel(() => {
     @async.with_timeout_opt(runtime.shutdown_timeout_ms, () => {
       runtime.shutdown()
@@ -758,9 +759,9 @@ async fn LogfmtRuntime::await_ack_bounded(
 
 ///|
 /// Start a background logfmt runtime inside an existing task group.
-pub fn[X] LogfmtRuntime::start_in(
-  group : @async.TaskGroup[X],
-  writer : &@io.Writer,
+pub fn LogfmtRuntime::start_in(
+  group : @async.TaskGroup,
+  writer : &@io.BinaryWriter,
   options~ : LogfmtOptions = Default::default(),
 ) -> LogfmtRuntime {
   guard options.record_queue_capacity > 0 else {
@@ -896,10 +897,11 @@ pub async fn LogfmtRuntime::shutdown(self : LogfmtRuntime) -> Unit {
 ///|
 /// Run `f` with a fresh root trace context that writes logfmt to `writer`.
 pub async fn[X] with_logfmt_writer(
-  writer : &@io.Writer,
+  writer : &@io.BinaryWriter,
   options~ : LogfmtOptions = Default::default(),
   f : async (@tracing.TraceContext) -> X,
 ) -> X {
+  let mut output = None
   @async.with_task_group(group => {
     let runtime = LogfmtRuntime::start_in(group, writer, options~)
     let ctx = @tracing.TraceContext::root(
@@ -916,7 +918,7 @@ pub async fn[X] with_logfmt_writer(
       }
     }
     match (result, shutdown_error) {
-      (Ok(value), None) => value
+      (Ok(value), None) => output = Some(value)
       (Err(err), None) | (Ok(_), Some(err)) => raise err
       (Err(err), Some(shutdown_err)) =>
         match runtime_error_of_error(shutdown_err) {
@@ -925,4 +927,5 @@ pub async fn[X] with_logfmt_writer(
         }
     }
   })
+  output.unwrap()
 }

@@ -787,8 +787,8 @@ async fn OtelRuntime::await_shutdown_ack(
 /// the task group exits.
 ///
 /// This function aborts if any capacity or timeout option is non-positive.
-pub fn[X] OtelRuntime::start_in(
-  group : @async.TaskGroup[X],
+pub fn OtelRuntime::start_in(
+  group : @async.TaskGroup,
   tracer : @trace.Tracer,
   options~ : OtelOptions = Default::default(),
 ) -> OtelRuntime {
@@ -969,7 +969,7 @@ pub async fn OtelRuntime::shutdown(self : OtelRuntime) -> Unit {
 }
 
 ///|
-async fn protected_shutdown(runtime : OtelRuntime) -> Unit {
+async fn protected_shutdown(runtime : OtelRuntime) -> Unit nocancel {
   let result : Unit? = @async.protect_from_cancel(() => {
     @async.with_timeout_opt(runtime.shutdown_timeout_ms, () => {
       runtime.shutdown()
@@ -997,6 +997,7 @@ pub async fn[X] with_otel_tracer(
   options~ : OtelOptions = Default::default(),
   f : async (@tracing.TraceContext) -> X,
 ) -> X {
+  let mut output = None
   @async.with_task_group(group => {
     let runtime = OtelRuntime::start_in(group, tracer, options~)
     let ctx = @tracing.TraceContext::root(
@@ -1013,7 +1014,7 @@ pub async fn[X] with_otel_tracer(
       }
     }
     match (result, shutdown_error) {
-      (Ok(value), None) => value
+      (Ok(value), None) => output = Some(value)
       (Err(err), None) | (Ok(_), Some(err)) => raise err
       (Err(err), Some(shutdown_err)) =>
         match runtime_error_of_error(shutdown_err) {
@@ -1022,6 +1023,7 @@ pub async fn[X] with_otel_tracer(
         }
     }
   })
+  output.unwrap()
 }
 
 ///|
