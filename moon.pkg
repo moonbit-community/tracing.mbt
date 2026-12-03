@@ -3,13 +3,13 @@ import {
   "moonbitlang/core/encoding/base64",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/random",
-  "moonbitlang/async",
+  "moonbitlang/core/async",
 }
 
 import {
   "moonbitlang/core/debug",
   "moonbitlang/core/string",
-  "moonbitlang/async/io",
+  "moonbitlang/core/async/io",
   "moonbit-community/tracing/jsonl",
 } for "test"
 

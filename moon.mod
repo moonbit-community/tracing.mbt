@@ -3,7 +3,6 @@ name = "moonbit-community/tracing"
 version = "0.1.0"
 
 import {
-  "moonbitlang/async@0.21.0",
   "moonbit-community/opentelemetry@0.1.8",
 }
 

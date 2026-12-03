@@ -454,8 +454,8 @@ pub async fn[X] TraceContext::with_span(
 
 ///|
 /// Spawn a task that inherits the exact tracing context `ctx`.
-pub fn[G, X] spawn_inherit(
-  group : @async.TaskGroup[G],
+pub fn[X] spawn_inherit(
+  group : @async.TaskGroup,
   ctx : TraceContext,
   f : async (TraceContext) -> X,
   no_wait~ : Bool = false,
@@ -470,8 +470,8 @@ pub fn[G, X] spawn_inherit(
 /// The new span is a child of `ctx.current_span()` when one exists. Otherwise
 /// it falls back to the propagated root parent, if any.
 #callsite(autofill(loc))
-pub fn[G, X] spawn_child_span(
-  group : @async.TaskGroup[G],
+pub fn[X] spawn_child_span(
+  group : @async.TaskGroup,
   ctx : TraceContext,
   level : Level,
   name : String,
@@ -508,8 +508,8 @@ pub fn[G, X] spawn_child_span(
 /// link to it. When there is no current span, the spawned task still stays in
 /// the same trace and no link is emitted.
 #callsite(autofill(loc))
-pub fn[G, X] spawn_follower_span(
-  group : @async.TaskGroup[G],
+pub fn[X] spawn_follower_span(
+  group : @async.TaskGroup,
   ctx : TraceContext,
   level : Level,
   name : String,

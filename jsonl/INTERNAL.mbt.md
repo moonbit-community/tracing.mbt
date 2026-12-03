@@ -1,6 +1,6 @@
 # moonbit-community/tracing/jsonl Internal Design
 
-This document explains the internals of the JSON Lines backend. The package encodes structured tracing records from the root package as one JSON object per line and writes them to any `@io.Writer` through a background writer runtime.
+This document explains the internals of the JSON Lines backend. The package encodes structured tracing records from the root package as one JSON object per line and writes them to any `@io.BinaryWriter` through a background writer runtime.
 
 ## Package Role
 

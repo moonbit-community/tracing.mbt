@@ -1,8 +1,8 @@
 import {
   "moonbitlang/core/encoding/base64",
   "moonbitlang/core/string",
-  "moonbitlang/async",
-  "moonbitlang/async/aqueue",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/aqueue",
   "moonbit-community/tracing",
   "moonbit-community/opentelemetry/interface/baggage",
   "moonbit-community/opentelemetry/interface/common",

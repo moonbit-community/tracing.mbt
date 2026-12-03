@@ -224,7 +224,8 @@ async test "spawn_inherit preserves the exact trace context" {
     Info,
     "parent",
     parent_ctx => {
-      let inherited = @async.with_task_group(group => {
+      let mut inherited = None
+      @async.with_task_group(group => {
         let task : @async.Task[@tracing.SpanRef?] = @tracing.spawn_inherit(
           group,
           parent_ctx,
@@ -233,7 +234,7 @@ async test "spawn_inherit preserves the exact trace context" {
             inherited.current_span()
           },
         )
-        task.wait()
+        inherited = task.wait()
       })
       @debug.assert_eq(parent_ctx.current_span(), inherited)
       @debug.assert_eq(1, capture.events.val.length())
@@ -324,7 +325,8 @@ async test "fanout and async propagation preserve child and follower semantics" 
 async test "spawn_follower_span without current span keeps the trace and skips links" {
   let capture = Capture::new()
   let ctx = root_ctx(@tracing.Dispatch::from_subscriber(capture))
-  let follower = @async.with_task_group(group => {
+  let mut follower = None
+  @async.with_task_group(group => {
     let task : @async.Task[@tracing.SpanRef] = @tracing.spawn_follower_span(
       group,
       ctx,
@@ -332,8 +334,9 @@ async test "spawn_follower_span without current span keeps the trace and skips l
       "follower-root",
       follower_ctx => follower_ctx.current_span().unwrap(),
     )
-    task.wait()
+    follower = Some(task.wait())
   })
+  let follower = follower.unwrap()
   @debug.assert_eq(1, capture.starts.val.length())
   @debug.assert_eq(capture.starts.val[0].span.trace_id, follower.trace_id)
   @debug.assert_eq(None, capture.starts.val[0].parent)

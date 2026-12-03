@@ -7,7 +7,7 @@ import {
   "moonbit-community/opentelemetry/interface/context",
   "moonbit-community/opentelemetry/interface/trace",
   "moonbit-community/tracing",
-  "moonbitlang/async",
+  "moonbitlang/core/async",
   "moonbitlang/core/debug",
 }
 
@@ -61,7 +61,7 @@ pub fn OtelRuntime::current_context(Self, @tracing.TraceContext) -> @context.Con
 pub fn OtelRuntime::dispatch(Self) -> @tracing.Dispatch
 pub async fn OtelRuntime::flush(Self) -> Unit
 pub async fn OtelRuntime::shutdown(Self) -> Unit
-pub fn[X] OtelRuntime::start_in(@async.TaskGroup[X], @trace.Tracer, options? : OtelOptions) -> Self
+pub fn OtelRuntime::start_in(@async.TaskGroup, @trace.Tracer, options? : OtelOptions) -> Self
 pub fn OtelRuntime::stats(Self) -> OtelStats
 
 #derive(@debug.Debug)

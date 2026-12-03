@@ -65,12 +65,13 @@ fn ReadmeCapture::start_named(
 
 ///|
 struct ReadmeSink {
+  controller : @io.BinaryWriterController
   writes : Ref[Int32]
 }
 
 ///|
 fn ReadmeSink::new() -> ReadmeSink {
-  { writes: Ref(0), }
+  { controller: @io.BinaryWriterController(), writes: Ref(0), }
 }
 
 ///|
@@ -99,7 +100,30 @@ impl @tracing.Subscriber for ReadmeCapture with fn on_span_link(self, record) {
 }
 
 ///|
-impl @io.Writer for ReadmeSink with fn write_once(self, _buf, offset~, len~) {
+impl @io.BinaryWriter for ReadmeSink
+
+///|
+impl @io.BinaryWriterImpl for ReadmeSink with fn name(_self) {
+  "ReadmeSink"
+}
+
+///|
+impl @io.BinaryWriterImpl for ReadmeSink with fn get_controller(self) {
+  self.controller
+}
+
+///|
+impl @io.BinaryWriterImpl for ReadmeSink with fn flush_partial_data(_self) {
+
+}
+
+///|
+impl @io.BinaryWriterImpl for ReadmeSink with fn raw_write_impl(
+  self,
+  _buf,
+  offset~,
+  len~,
+) {
   ignore(offset)
   self.writes.val += 1
   len

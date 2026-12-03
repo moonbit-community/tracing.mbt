@@ -1,6 +1,6 @@
 # moonbit-community/tracing/logfmt Internal Design
 
-This document explains the internals of the logfmt backend. The package converts tracing records from the root package into one logfmt record per line and writes them to any `@io.Writer` through a background writer runtime.
+This document explains the internals of the logfmt backend. The package converts tracing records from the root package into one logfmt record per line and writes them to any `@io.BinaryWriter` through a background writer runtime.
 
 ## Package Role
 
